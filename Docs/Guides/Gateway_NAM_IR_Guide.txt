@@ -1,0 +1,35 @@
+GATEWAY NAM+IR Workflow - Keep IRs in Gateway
+
+You own extensive NAM captures and IR collections. Best practice is to keep IR loaded inside Gateway plugin, not separate ReaVerb, unless you need dual blend.
+
+NAM Captures you have (use in Gateway):
+- Fender 1976 Princeton Reverb Silverface Clean -> Blues edge clean, edge of breakup with Matchless Edge
+- Ampeg SVT 4 Pro Clean/Dirt, SVT Classic, SVT-VR Classic, SVT Hard Rock -> 5-string pocket, sub ritual
+- Mesa JP2C various gain/EQ, Dual Rect Orange/Red -> Distorted rhythm wall chorus
+- Peavey 6505 Clean Crunch Red-High Red-Normal -> High gain rhythm alternative to Mesa
+- Laney Clean LC15 Greenback Crunch -> Blues crunch
+- Matchless Clean Edge Drive Klon BB Fulldrive -> Double stops, edge, drive with pedals
+- Bass: GK BASS .75, SWR Bass 350 DI/Mic, SWR WorkingPro 700 -> Ghost note pop, palm mute lock
+- JCM800, Orange Tiny Terror/Dual Terror -> Alternative crunch
+
+IR Collections you have (load inside Gateway IR slot):
+- Bogren Digital: Heaviest Cab In The World, Jens Bogren Leads/Cleans/Rhythm, Kristian Kohle Rainbows & Chainsaws
+- Gods Cab 1.4: Comprehensive, mics C02 M3 C414 MD421 NT5 SM57 SM7B U87, positions Cap 1in Cap Edge 2in Cone Edge Room, TS/No-TS variants
+- Ampeg 8x10 4x10
+- Bass Cab Sim collections
+
+Recommended Gateway pairings for basement hip hop:
+Bass Verse: Ampeg SVT 4 Pro Clean NAM + Gods Cab Ampeg 8x10 SM57 Cap1in + MD421 Cone2in (both in Gateway if dual IR supported, else blend inside Gateway mix)
+Bass Blues Slide: GK BASS .75 NAM + Bogren 1x15 C02 Cap Edge 2in
+Guitar Blues Edge: Fender Princeton Clean NAM + Gods Cab 1x12 C02 Cap1in + U87 Room 15%
+Guitar Crunch Blues: Matchless Edge Klon NAM + Bogren 2x12 SM57+MD421
+Guitar Distorted Wall: Mesa JP2C Red-High NAM + Bogren Heaviest Cab 4x12 SM57 Cap1in + C414 Cone1in + NT5 Room
+Guitar Palm Mute: SWR Bass 350 DI NAM (yes bass amp for tight low end) + Gods Cab 4x12 M3 Edge2in
+
+Compelling reasons to use Ampeg SVTVR Classic plugin or Marshall Plexi Classic instead of NAM:
+- Zero latency tracking without NAM latency (~2-4ms)
+- Ampeg SVT-VR Classic has Ultra Lo switch hardware modeled, great for B0 sub ritual
+- Marshall Plexi Classic for quick edge without hunting NAM, good for scratch tracking
+- When CPU is high with many Gateway instances, freeze to Plexi/Ampeg plugin for mixing
+
+Otherwise keep IRs in Gateway. Phase aligned, lower CPU than ReaVerb, and your IRs are already organized for NAM.

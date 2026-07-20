@@ -1,0 +1,7 @@
+Owned Inventory per scan
+Amps: Ampeg SVTVR Classic, Marshall Plexi Classic, Emissary, Gateway
+EQ/Dyn: CHOWTapeModel, Drawmer S73, IVGI2, kHs full suite, TDR Kotelnikov, TDR Nova, Saturation Knob, Tape Cassette 2, CHANNEV, Auburn Graillon 3, etc
+FX: uaudio_610_a/b, century, galaxy, pure plate, sound city, la-2a, 1176, ValhallaSupermassive
+Instruments: SSDSampler5, Vital, Surge XT, Kontakt 8, MT-PowerDrumKit
+NAM: Fender Princeton, Ampeg SVT 4 Pro Classic Hard Rock VR, Mesa JP2C Dual Rect, Peavey 6505, Laney, Matchless, GK .75 SWR 350, JCM800, Orange
+IRs: Bogren Heaviest, Jens Bogren, Kristian Kohle, Gods Cab 1.4 mics C02 M3 C414 MD421 NT5 SM57 SM7B U87, Ampeg 8x10 4x10

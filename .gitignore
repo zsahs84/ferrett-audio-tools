@@ -1,0 +1,9 @@
+# Downloaded model weights - way over GitHub's file size limits, and these
+# get re-downloaded automatically by auto_uvr.py on first run anyway.
+UVR_Models/
+
+# Session-local backups made before edits, not meant for distribution.
+.backup_*/
+
+# OS junk
+.DS_Store

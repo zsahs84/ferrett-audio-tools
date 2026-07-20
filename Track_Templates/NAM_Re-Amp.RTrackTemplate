@@ -1,0 +1,23 @@
+<REAPER_TRACK_TEMPLATE>
+  <TRACK {9C6D3E1A-0000-0000-0000-000000000000}
+    NAME "NAM Re-Amp"
+    PEAKCOL 16576
+    HEIGHT 100
+    <FXCHAIN
+      WNDRECT 0 0 0 0
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      <VST "VST3: Neural Amp Modeler (NeuralAmpModeler)" "NeuralAmpModeler.vst3" 0 "" 1919251317
+      >
+      <VST "VST3: NadIR (Ignite Amps)" "NadIR.vst3" 0 "" 1919247215
+      >
+      <JS "Utility/Volume" "" 0 "" 0
+      >
+    >
+    NOTES "1. Load .nam in NAM (slot 1)
+2. Load IR in NadIR (slot 2)
+3. Send UVR5 DI here via routing
+4. Adjust input gain before NAM for best response"
+  >
+</REAPER_TRACK_TEMPLATE>

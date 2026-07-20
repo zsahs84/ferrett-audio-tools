@@ -1,0 +1,13 @@
+<REAPER_TRACK_TEMPLATE>
+  <TRACK {00000000-0000-0000-0000-000000000001}
+    NAME "BASS 5STR BASEMENT"
+    <FXCHAIN
+      <VST "VST: bx_tuner (Plugin Alliance)" >
+      >
+      <VST "VST: Ampeg SVT-VR Classic (Brainworx)" >
+      >
+      <VST "VST: TDR Nova (Tokyo Dawn)" >
+      >
+    >
+  >
+>

@@ -1,0 +1,11 @@
+Bad Room Fix for $100 Mics (ReaEQ settings):
+- Band 1: High-pass, 80Hz, 12dB/oct (removes rumble)
+- Band 2: Peaking, 250Hz, -4dB, Q=1.2 (cuts boxiness)
+- Band 3: Peaking, 400Hz, -2dB, Q=1.0 (reduces mud)
+- Band 4: Peaking, 3500Hz, -3dB, Q=2.0 (tames harsh cheap condenser spike)
+- Band 5: High-shelf, 8000Hz, +2dB (adds air back)
+
+TDR Nova: set band at 1kHz, dynamic cut -3dB, threshold -18dB (kills nasal only when loud)
+Saturation Knob: set to "Keep Low", 30-35%
+Graillon 2: Correction 30%, Speed SLOW, Preserve formants ON
+OTT: Depth 15%, Time 50%
