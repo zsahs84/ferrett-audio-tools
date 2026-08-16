@@ -7,3 +7,4 @@ UVR_Models/
 
 # OS junk
 .DS_Store
+__pycache__/
