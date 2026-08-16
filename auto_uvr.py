@@ -1,4 +1,10 @@
-#!/Users/zsahs/uvr-env-311/bin/python
+#!/usr/bin/env python3
+# ---------------------------------------------------------------------------
+# REQUIRES UVR5 separation models via the `audio-separator` package. Run this
+# with the python from the virtualenv you installed it into — either invoke it
+# as  /path/to/venv/bin/python auto_uvr.py,  or use run_uvr_pipeline.command,
+# which does that for you. Edit PROJECTS_DIR below if your layout differs.
+# ---------------------------------------------------------------------------
 import os, sys, glob, subprocess, tkinter as tk, ssl
 from tkinter import filedialog
 os.environ["PATH"] += os.pathsep + "/opt/homebrew/bin" + os.pathsep + "/usr/local/bin"

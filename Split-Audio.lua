@@ -23,8 +23,9 @@ local file_path = reaper.GetMediaSourceFileName(src, "")
 
 if file_path == "" then msg("Could not determine file path.") return end
 
--- 1. Point to your perfectly working Virtual Environment!
-local py_bin = "/Users/zsahs/uvr-env-311/bin/python"
+-- 1. REQUIRES UVR5 (the `audio-separator` Python package) in a virtualenv.
+--    EDIT THIS to point at your own venv's python — it will not run otherwise.
+local py_bin = os.getenv("HOME") .. "/uvr-env-311/bin/python"
 local temp_script = "/tmp/run_uvr_pipeline.command"
 
 -- 2. Write the executable .command file for a visible Terminal

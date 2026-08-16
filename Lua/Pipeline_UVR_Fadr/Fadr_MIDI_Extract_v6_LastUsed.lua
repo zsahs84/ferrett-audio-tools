@@ -16,9 +16,12 @@ if not API_KEY or API_KEY == "" then
     return
 end
 
--- Corrected Python path for your native ARM64 installation
+-- EDIT THESE TWO to match your machine — this will not run otherwise.
+--   py_bin     any python3 with the `requests` package available
+--   py_script  fadr_cloud.py from this repo
+-- Also needs a Fadr account: put your API key in ~/.fadr_api_key (chmod 600).
 local py_bin = "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3"
-local py_script = "/Users/zsahs/Documents/Music Scripts and Tools/fadr_cloud.py"
+local py_script = os.getenv("HOME") .. "/Documents/Music Scripts and Tools/fadr_cloud.py"
 
 local item = reaper.GetSelectedMediaItem(0, 0)
 if not item then msg("Please select an audio item first!"); return end

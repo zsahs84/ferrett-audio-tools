@@ -60,8 +60,9 @@ Fadr_MIDI_Extract_v6_LastUsed.lua
   extraction, and loads the result into a VSTi picked from a custom GUI menu
   (SSD5, Sitala, Kontakt, Vital, Surge XT, NAM, etc). THIS SESSION: fixed a
   path bug - it was pointing at a stale/wrong fadr_cloud.py.
-  CONTAINS A LIVE API KEY on line 2 (your Fadr bearer JWT, includes your
-  email). Flagged, not changed - see section 6.
+  RESOLVED (2026-08-15): the Fadr bearer JWT that used to sit in plaintext on
+  line 2 has been moved out of the repo entirely. The script now reads it at
+  runtime from ~/.fadr_api_key (chmod 600), so no key ships in the public repo.
 
 Ferrett_FadrPlus_Organizer.lua
   Creates 5 empty tracks (fadr_drums/bass/keys/vocals/other) for manually
@@ -407,10 +408,10 @@ fadr_cloud_loose_copy_from_Documents_root.py
 ======================================================================
 18. STILL FLAGGED, NOT CHANGED (needs your call)
 ======================================================================
-- Fadr_MIDI_Extract_v6_LastUsed.lua line 2 has a live Fadr API bearer JWT
-  hardcoded in plaintext (includes your email). Same flag as last session -
-  still unaddressed. Say the word and I'll move it to an env var or keychain
-  lookup.
+- RESOLVED (2026-08-15): Fadr_MIDI_Extract_v6_LastUsed.lua no longer contains
+  a hardcoded Fadr bearer JWT. The key was moved to ~/.fadr_api_key (chmod 600)
+  and is read at runtime, so nothing sensitive is in the public repo. Verified
+  against the published raw file, not just the local copy.
 - auto_uvr.py disables SSL certificate verification globally for its
   Python process. Left as-is in case it's working around a real local
   cert issue, but it does mean a network MITM could swap in a bad model
