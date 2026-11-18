@@ -1,0 +1,162 @@
+{
+  "_help": [
+    "Each pipeline is a list of steps. A step runs one model on one input.",
+    "  model : a model filename from the audio-separator catalog (downloaded on first use),",
+    "          or a bare Demucs name like htdemucs_6s / htdemucs_ft (runs the demucs CLI,",
+    "          output lands in Stems/UVR/<model>/<song>/<stem>.wav).",
+    "  input : 'source' (the dropped file) or a stem name produced by an earlier step in",
+    "          the same run, e.g. vocals, instrumental, drums, snare, no reverb.",
+    "          The most recent output with that stem name wins.",
+    "  rename: optional {stem: filename} map. {name} = the dropped file's name.",
+    "          Keep a '(Stem)' tag in it - REAPER's Autoproject setup matches on those.",
+    "Icons are SF Symbols names. Edit this file via Stem Splitter > Customize Pipelines."
+  ],
+  "pipelines": [
+    {
+      "id": "full_pipeline",
+      "name": "Full Pipeline",
+      "category": "Signature",
+      "icon": "flame.fill",
+      "description": "Everything: clean lead vocal, instrumental split into 6 stems, drums split into kit pieces, snare de-reverbed. Feeds Autoproject setup directly.",
+      "steps": [
+        {"label": "Strip vocals (BS-Roformer)", "model": "model_bs_roformer_ep_317_sdr_12.9755.ckpt", "input": "source"},
+        {"label": "De-reverb vocals", "model": "UVR-DeEcho-DeReverb.pth", "input": "vocals"},
+        {"label": "Strip instrumental (Inst HQ 3)", "model": "UVR-MDX-NET-Inst_HQ_3.onnx", "input": "source"},
+        {"label": "Split instrumental into 6 stems", "model": "htdemucs_6s", "input": "instrumental"},
+        {"label": "Split drums into kit pieces", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"},
+        {"label": "De-reverb snare", "model": "UVR-DeEcho-DeReverb.pth", "input": "snare"}
+      ]
+    },
+    {
+      "id": "vocals_clean",
+      "name": "Vocals: Strip & Clean",
+      "category": "Signature",
+      "icon": "music.mic",
+      "description": "Best-quality vocal isolation, then echo and reverb removed. Gives you a dry lead vocal plus its reverb tail.",
+      "steps": [
+        {"label": "Strip vocals (BS-Roformer)", "model": "model_bs_roformer_ep_317_sdr_12.9755.ckpt", "input": "source"},
+        {"label": "De-reverb vocals", "model": "UVR-DeEcho-DeReverb.pth", "input": "vocals"}
+      ]
+    },
+    {
+      "id": "inst_drums",
+      "name": "Instrumental: Split & Clean Drums",
+      "category": "Signature",
+      "icon": "guitars.fill",
+      "description": "Removes vocals, splits the band into drums, bass, guitar, piano and other, then breaks the drums into kick, snare, toms, hats, ride and crash.",
+      "steps": [
+        {"label": "Strip instrumental (Inst HQ 3)", "model": "UVR-MDX-NET-Inst_HQ_3.onnx", "input": "source"},
+        {"label": "Split instrumental into 6 stems", "model": "htdemucs_6s", "input": "instrumental"},
+        {"label": "Split drums into kit pieces", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"},
+        {"label": "De-reverb snare", "model": "UVR-DeEcho-DeReverb.pth", "input": "snare"}
+      ]
+    },
+    {
+      "id": "two_stem",
+      "name": "Vocals + Instrumental",
+      "category": "Quick Splits",
+      "icon": "rectangle.split.2x1",
+      "description": "One pass, two files. The fastest way to get an acapella and a karaoke track.",
+      "steps": [
+        {"label": "Split vocals / instrumental (BS-Roformer)", "model": "model_bs_roformer_ep_317_sdr_12.9755.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "four_stem",
+      "name": "4 Stems (Demucs FT)",
+      "category": "Quick Splits",
+      "icon": "square.grid.2x2",
+      "description": "Classic vocals / drums / bass / other split using the fine-tuned Demucs model. Slower, but usually the cleanest 4-way split.",
+      "steps": [
+        {"label": "Split into vocals, drums, bass, other", "model": "htdemucs_ft", "input": "source"}
+      ]
+    },
+    {
+      "id": "six_stem",
+      "name": "6 Stems (Demucs 6s)",
+      "category": "Quick Splits",
+      "icon": "square.grid.3x2",
+      "description": "Vocals, drums, bass, guitar, piano and other in one pass. Guitar and piano can bleed on dense mixes.",
+      "steps": [
+        {"label": "Split into 6 stems", "model": "htdemucs_6s", "input": "source"}
+      ]
+    },
+    {
+      "id": "lead_backing",
+      "name": "Lead vs Backing Vocals",
+      "category": "Vocal Tools",
+      "icon": "person.2.wave.2",
+      "description": "Isolates the vocals, then separates the lead singer from harmonies and backing vocals. The backing file lands in Autoproject's backing-vocal slot.",
+      "steps": [
+        {"label": "Strip vocals (BS-Roformer)", "model": "model_bs_roformer_ep_317_sdr_12.9755.ckpt", "input": "source"},
+        {"label": "Separate lead from backing (Mel-Roformer Karaoke)", "model": "mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956.ckpt", "input": "vocals",
+         "rename": {"vocals": "{name}_(Lead)_karaoke", "instrumental": "{name}_(Backing)_karaoke"}}
+      ]
+    },
+    {
+      "id": "acapella_dry",
+      "name": "Dry Acapella (Roformer De-Reverb)",
+      "category": "Vocal Tools",
+      "icon": "drop.halffull",
+      "description": "Like Strip & Clean, but uses the newer Mel-Roformer de-reverb model, which keeps more of the voice's body.",
+      "steps": [
+        {"label": "Strip vocals (BS-Roformer)", "model": "model_bs_roformer_ep_317_sdr_12.9755.ckpt", "input": "source"},
+        {"label": "De-reverb vocals (Mel-Roformer)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals",
+         "rename": {"noreverb": "{name}_(Vocals)_(No Reverb)_roformer", "reverb": "{name}_(Vocals)_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "dereverb_only",
+      "name": "De-Reverb / De-Echo",
+      "category": "Cleanup (drop a stem)",
+      "icon": "wave.3.backward",
+      "description": "Drop an already-isolated stem (vocal, snare, anything) to split it into dry signal and room/echo.",
+      "steps": [
+        {"label": "Remove echo and reverb", "model": "UVR-DeEcho-DeReverb.pth", "input": "source"}
+      ]
+    },
+    {
+      "id": "denoise",
+      "name": "Denoise",
+      "category": "Cleanup (drop a stem)",
+      "icon": "waveform.badge.minus",
+      "description": "Removes hiss, hum and background noise from a stem or a field recording.",
+      "steps": [
+        {"label": "Remove noise (Mel-Roformer Denoise)", "model": "denoise_mel_band_roformer_aufr33_sdr_27.9959.ckpt", "input": "source",
+         "rename": {"dry": "{name}_(Denoised)", "other": "{name}_(Noise)"}}
+      ]
+    },
+    {
+      "id": "drum_kit",
+      "name": "Drum Kit Split",
+      "category": "Cleanup (drop a stem)",
+      "icon": "circle.grid.cross",
+      "description": "Drop an isolated drum stem to get kick, snare, toms, hi-hat, ride and crash as separate files.",
+      "steps": [
+        {"label": "Split drums into kit pieces", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "drums_from_mix",
+      "name": "Drum Kit from a Full Mix",
+      "category": "Cleanup (drop a stem)",
+      "icon": "metronome",
+      "description": "Pulls the drums out of a finished song, then splits them into kit pieces.",
+      "steps": [
+        {"label": "Extract drums (Demucs FT)", "model": "htdemucs_ft", "input": "source"},
+        {"label": "Split drums into kit pieces", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"}
+      ]
+    },
+    {
+      "id": "crowd",
+      "name": "Remove Crowd Noise",
+      "category": "Cleanup (drop a stem)",
+      "icon": "person.3.fill",
+      "description": "For live recordings: separates audience cheering and applause from the performance.",
+      "steps": [
+        {"label": "Remove crowd (Mel-Roformer Crowd)", "model": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt", "input": "source",
+         "rename": {"other": "{name}_(No Crowd)", "crowd": "{name}_(Crowd)"}}
+      ]
+    }
+  ]
+}
