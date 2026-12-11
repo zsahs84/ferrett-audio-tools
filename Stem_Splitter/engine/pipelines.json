@@ -1,0 +1,367 @@
+{
+  "_help": [
+    "Each pipeline is a list of steps. A step runs one neural model, ensemble, or DSP processor on one input.",
+    "  model  : an audio-separator model filename, a bare Demucs name (htdemucs_6s / htdemucs_ft),",
+    "           a local DSP processor (dsp_synth_layers_4, dsp_synth_nmf_4, dsp_strings_vs_horns, dsp_vocal_parts_3),",
+    "           or an ensemble preset (ensemble:instrumental_clean, ensemble:vocal_balanced, ensemble:vocal_rvc, ensemble:karaoke).",
+    "  engine : optional ('dsp_processor' or 'ensemble_preset'; auto-detected for dsp_* and ensemble:*).",
+    "  input  : 'source' (the dropped file) or a stem name produced by an earlier step in",
+    "           the same run, e.g. vocals, instrumental, drums, snare, other, noreverb, dry, no woodwinds.",
+    "           The most recent output with that stem name wins.",
+    "  rename : optional {stem: filename} map. {name} = the dropped file's name.",
+    "           Keep a '(Stem)' tag in it - REAPER's Autoproject setup matches on those.",
+    "Icons are SF Symbols names. Edit this file via File > Customize Pipelines."
+  ],
+  "pipelines": [
+    {
+      "id": "full_pipeline",
+      "name": "Full Pipeline (REAPER)",
+      "category": "Signature",
+      "icon": "flame.fill",
+      "description": "All-RoFormer studio breakdown: BS-RoFormer Vocals Resurrection + Mel-RoFormer De-Reverb (SDR 19.17), BS-RoFormer Instrumental Resurrection (SDR 17.25) split into 6 stems via BS-RoFormer SW, drums split into 6 kit pieces, and snare de-reverbed with Mel-RoFormer. Feeds REAPER Autoproject directly.",
+      "steps": [
+        {"label": "Strip vocals (BS-RoFormer Vocals Resurrection)", "model": "bs_roformer_vocals_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "De-reverb vocals (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals",
+         "rename": {"noreverb": "{name}_(Vocals)_(No Reverb)_roformer", "reverb": "{name}_(Vocals)_(Reverb)_roformer"}},
+        {"label": "Strip instrumental (BS-RoFormer Inst Resurrection)", "model": "bs_roformer_instrumental_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "Split instrumental into 6 stems (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "instrumental"},
+        {"label": "Split drums into 6 kit pieces (MDX23C DrumSep)", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"},
+        {"label": "De-reverb snare (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "snare",
+         "rename": {"noreverb": "{name}_(Snare)_(No Reverb)_roformer", "reverb": "{name}_(Snare)_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "vocals_clean",
+      "name": "Vocals: Strip & Clean",
+      "category": "Signature",
+      "icon": "music.mic",
+      "description": "SOTA vocal isolation (BS-RoFormer Resurrection) followed by Mel-Band RoFormer De-Reverb (SDR 19.17). Keeps vocal body and crisp S-sounds without hollowness.",
+      "steps": [
+        {"label": "Strip vocals (BS-RoFormer Vocals Resurrection)", "model": "bs_roformer_vocals_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "De-reverb vocals (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals",
+         "rename": {"noreverb": "{name}_(Vocals)_(No Reverb)_roformer", "reverb": "{name}_(Vocals)_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "inst_drums",
+      "name": "Instrumental: Split & Clean Drums",
+      "category": "Signature",
+      "icon": "guitars.fill",
+      "description": "Removes vocals via BS-RoFormer Instrumental Resurrection, splits the band into 6 stems via BS-RoFormer SW, breaks drums into kick/snare/toms/hats/ride/crash, and de-reverbs the snare with Mel-RoFormer.",
+      "steps": [
+        {"label": "Strip instrumental (BS-RoFormer Inst Resurrection)", "model": "bs_roformer_instrumental_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "Split instrumental into 6 stems (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "instrumental"},
+        {"label": "Split drums into 6 kit pieces (MDX23C DrumSep)", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"},
+        {"label": "De-reverb snare (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "snare",
+         "rename": {"noreverb": "{name}_(Snare)_(No Reverb)_roformer", "reverb": "{name}_(Snare)_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "rvc_vocal_prep",
+      "name": "RVC / VoiceStudio Dry Vocal (2x RoFormer)",
+      "category": "Signature",
+      "icon": "waveform.badge.mic",
+      "description": "Purpose-built for AI voice conversion: fuses Mel-RoFormer Big Beta 6X + Gabox FV4 (vocal_rvc ensemble), strips reverb cleanly with Mel-RoFormer (SDR 19.17), and gives a clean instrumental.",
+      "steps": [
+        {"label": "Isolate RVC-Optimized Vocal (2x RoFormer Ensemble)", "model": "ensemble:vocal_rvc", "engine": "ensemble_preset", "input": "source"},
+        {"label": "De-reverb vocal (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals",
+         "rename": {"noreverb": "{name}_(Vocals)_(No Reverb)_rvc", "reverb": "{name}_(Vocals)_(Reverb)_rvc"}}
+      ]
+    },
+    {
+      "id": "full_song_no_lyrics_band_breakdown",
+      "name": "Strip Lyrics + 6-Stem RoFormer",
+      "category": "Full Song Workflows",
+      "icon": "slider.horizontal.3",
+      "description": "Stage 1 removes all vocals with Mel-Band RoFormer Inst V1e+ (saving Master Instrumental + Full Vocals). Stage 2 breaks the pure music bed into Drums, Bass, Guitar, Piano, and Synths/Other via BS-RoFormer SW.",
+      "steps": [
+        {"label": "Strip Lyrics (Mel-Band RoFormer Inst V1e+)", "model": "melband_roformer_inst_v1e_plus.ckpt", "input": "source"},
+        {"label": "Break Down Music into 6 Stems (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "instrumental"}
+      ]
+    },
+    {
+      "id": "full_song_remove_music_dry_acapella",
+      "name": "Pro 4-Stage Dry Acapella (All-RoFormer)",
+      "category": "Full Song Workflows",
+      "icon": "waveform.path.ecg",
+      "description": "All-RoFormer 4-stage vocal surgery: strip music (BS-RoFormer Resurrection), split lead vs harmonies (BS-RoFormer Karaoke), strip room reverb (Mel-RoFormer SDR 19.17), and strip delay/echo repeats (Mel-RoFormer De-Reverb-Echo V2).",
+      "steps": [
+        {"label": "Remove Music (BS-RoFormer Vocals Resurrection)", "model": "bs_roformer_vocals_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "Split Lead vs Backing Harmonies (BS-RoFormer Karaoke)", "model": "bs_roformer_karaoke_anvuew.ckpt", "input": "vocals"},
+        {"label": "Strip Room Reverb (Mel-RoFormer De-Reverb SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals"},
+        {"label": "Strip Delay & Echo (Mel-RoFormer De-Reverb-Echo V2)", "model": "dereverb-echo_mel_band_roformer_sdr_13.4843_v2.ckpt", "input": "noreverb"}
+      ]
+    },
+    {
+      "id": "full_song_roformer_6stem_direct",
+      "name": "6-Stem Master Split (BS-RoFormer SW)",
+      "category": "Full Song Workflows",
+      "icon": "square.grid.3x2.fill",
+      "description": "One-pass RoFormer split into Vocals, Drums, Bass, Guitar, Piano, and Other for fast, phase-clean stems.",
+      "steps": [
+        {"label": "6-Stem Separation (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "full_song_bleedless_instrumental_ensemble",
+      "name": "Ultra-Clean Instrumental (2x RoFormer Ensemble)",
+      "category": "Full Song Workflows",
+      "icon": "sparkles",
+      "description": "Zero vocal ghosting — fuses Gabox Fv7z (bleedless 44.61) + BS-RoFormer Resurrection Inst (SDR 17.25) via max-spec spectrogram blending.",
+      "steps": [
+        {"label": "Dual-RoFormer Instrumental Clean Ensemble", "model": "ensemble:instrumental_clean", "engine": "ensemble_preset", "input": "source"}
+      ]
+    },
+    {
+      "id": "full_song_vocal_balanced_ensemble",
+      "name": "Ultra-Clean Vocals (2x RoFormer Ensemble)",
+      "category": "Full Song Workflows",
+      "icon": "waveform.circle.fill",
+      "description": "Best overall acapella quality — fuses BS-RoFormer Vocals Resurrection + Mel-Band RoFormer Big Beta 6X.",
+      "steps": [
+        {"label": "Dual-RoFormer Vocal Balanced Ensemble", "model": "ensemble:vocal_balanced", "engine": "ensemble_preset", "input": "source"}
+      ]
+    },
+    {
+      "id": "two_stem",
+      "name": "Vocals + Instrumental (Fast RoFormer)",
+      "category": "Full Song Workflows",
+      "icon": "rectangle.split.2x1",
+      "description": "One pass, two files using BS-RoFormer Vocals Resurrection. Fast, full-bodied acapella and instrumental.",
+      "steps": [
+        {"label": "Split vocals / instrumental (BS-RoFormer Resurrection)", "model": "bs_roformer_vocals_resurrection_unwa.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "four_stem",
+      "name": "4 Stems (Demucs FT Legacy)",
+      "category": "Full Song Workflows",
+      "icon": "square.grid.2x2",
+      "description": "Classic vocals / drums / bass / other split using fine-tuned Demucs v4 (kept as a fallback alternative to BS-RoFormer SW).",
+      "steps": [
+        {"label": "Split into vocals, drums, bass, other (Demucs FT)", "model": "htdemucs_ft", "input": "source"}
+      ]
+    },
+    {
+      "id": "six_stem",
+      "name": "6 Stems (Demucs 6s Legacy)",
+      "category": "Full Song Workflows",
+      "icon": "square.grid.3x2",
+      "description": "Legacy Demucs 6-stem split (kept for comparison; BS-RoFormer SW above is cleaner on dense mixes).",
+      "steps": [
+        {"label": "Split into 6 stems (Demucs 6s)", "model": "htdemucs_6s", "input": "source"}
+      ]
+    },
+    {
+      "id": "vocals_lead_vs_harmonies_and_singers",
+      "name": "Lead vs Harmonies + Male/Female Singers",
+      "category": "Vocals & Singers",
+      "icon": "person.3.sequence.fill",
+      "description": "Isolates vocals via Big Beta 6X, separates Main Lead Melody from Backing Harmonies via BS-RoFormer Karaoke, and splits Male vs Female singers via BS-RoFormer Chorus (SDR 24.1).",
+      "steps": [
+        {"label": "Isolate Vocal Bus (Mel-Band RoFormer Big Beta 6X)", "model": "melband_roformer_big_beta6x.ckpt", "input": "source"},
+        {"label": "Split Main Melody vs Harmonies (BS-RoFormer Karaoke)", "model": "bs_roformer_karaoke_anvuew.ckpt", "input": "vocals"},
+        {"label": "Split Male vs Female Singers (BS-RoFormer Chorus)", "model": "model_chorus_bs_roformer_ep_267_sdr_24.1275.ckpt", "input": "vocals"}
+      ]
+    },
+    {
+      "id": "vocals_duet_male_female_direct",
+      "name": "Male vs Female Duet (Direct)",
+      "category": "Vocals & Singers",
+      "icon": "person.2.fill",
+      "description": "Direct singer separation on an acapella, chorus, or vocal stem using Sucial's BS-RoFormer Chorus model (SDR 24.13).",
+      "steps": [
+        {"label": "Separate Male & Female Singers (BS-RoFormer Chorus)", "model": "model_chorus_bs_roformer_ep_267_sdr_24.1275.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "vocals_harmony_stack_3way",
+      "name": "3-Part Harmony & Stereo Stack",
+      "category": "Vocals & Singers",
+      "icon": "music.note.list",
+      "description": "Pulls Main Lead Melody out via Mel-RoFormer Karaoke V2, then runs Mid/Side + Pitch-Band Wiener decomposition on the harmony bus for Upper Harmony vs Lower & Wide Doubles.",
+      "steps": [
+        {"label": "Isolate Main Lead vs Harmony Bus (Mel-RoFormer Karaoke V2)", "model": "mel_band_roformer_karaoke_gabox_v2.ckpt", "input": "source"},
+        {"label": "Split Harmony Bus into Center / High / Low-Wide Parts", "model": "dsp_vocal_parts_3", "engine": "dsp_processor", "input": "instrumental"}
+      ]
+    },
+    {
+      "id": "lead_backing",
+      "name": "Lead vs Backing Vocals (REAPER)",
+      "category": "Vocals & Singers",
+      "icon": "person.2.wave.2",
+      "description": "Isolates vocals via BS-RoFormer Resurrection, then splits lead vs harmonies with the 3-model RoFormer Karaoke Ensemble (SDR ~10.6). Lands in REAPER Autoproject's backing-vocal slot.",
+      "steps": [
+        {"label": "Strip vocals (BS-RoFormer Vocals Resurrection)", "model": "bs_roformer_vocals_resurrection_unwa.ckpt", "input": "source"},
+        {"label": "Separate lead from backing (3x RoFormer Karaoke Ensemble)", "model": "ensemble:karaoke", "engine": "ensemble_preset", "input": "vocals",
+         "rename": {"vocals": "{name}_(Lead)_karaoke", "instrumental": "{name}_(Backing)_karaoke"}}
+      ]
+    },
+    {
+      "id": "acapella_dry",
+      "name": "Dry Acapella (Big Beta 6X + RoFormer De-Reverb)",
+      "category": "Vocals & Singers",
+      "icon": "drop.halffull",
+      "description": "Heavy-duty Mel-Band RoFormer Big Beta 6X vocal isolation + Mel-RoFormer De-Reverb (SDR 19.17) to preserve maximum vocal body and air.",
+      "steps": [
+        {"label": "Strip vocals (Mel-Band RoFormer Big Beta 6X)", "model": "melband_roformer_big_beta6x.ckpt", "input": "source"},
+        {"label": "De-reverb vocals (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "vocals",
+         "rename": {"noreverb": "{name}_(Vocals)_(No Reverb)_roformer", "reverb": "{name}_(Vocals)_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "guitar_from_sax_and_woodwinds",
+      "name": "Pull Guitar from Sax / Woodwinds",
+      "category": "Surgical Instruments",
+      "icon": "guitars",
+      "description": "Stage 1 runs BS-RoFormer SW 6-Stem to pull Guitar, Piano, Bass, Drums & Vocals onto dedicated stems. Stage 2 runs UVR 17_HP-Wind_Inst on 'other' to pull Saxophone/Flute/Woodwinds away from Brass & Synths.",
+      "steps": [
+        {"label": "Isolate Guitar, Piano, Bass, Drums & Vocals (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"},
+        {"label": "Pull Saxophone & Woodwinds from Remainder (17_HP-Wind_Inst)", "model": "17_HP-Wind_Inst-UVR.pth", "input": "other"}
+      ]
+    },
+    {
+      "id": "violin_strings_from_horns_and_woodwinds",
+      "name": "Pull Violin / Strings from Horns & Sax",
+      "category": "Surgical Instruments",
+      "icon": "music.quarternote.3",
+      "description": "1) Strips Guitar, Piano, Bass, Drums & Vocals via BS-RoFormer SW, 2) Extracts Sax/Woodwinds via 17_HP-Wind_Inst, 3) Splits Bowed Strings/Violin from Brass/Horns using spectral formant masking.",
+      "steps": [
+        {"label": "Strip Rhythm, Guitar & Piano (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"},
+        {"label": "Extract Woodwinds / Saxophone (17_HP-Wind_Inst)", "model": "17_HP-Wind_Inst-UVR.pth", "input": "other"},
+        {"label": "Split Violin/Strings vs Brass/Horns (Spectral Formant Mask)", "model": "dsp_strings_vs_horns", "engine": "dsp_processor", "input": "no woodwinds"}
+      ]
+    },
+    {
+      "id": "complete_11_stem_producer_god_mode",
+      "name": "Ultimate 11-Stem Studio Master",
+      "category": "Surgical Instruments",
+      "icon": "dial.high.fill",
+      "description": "Deconstructs a full song into Vocals, Guitar, Piano, Bass, Woodwinds/Sax, Strings/Synths, AND splits the Drum Bus into Kick, Snare, Hi-Hat, Toms, Crash & Ride.",
+      "steps": [
+        {"label": "6-Stem Band Split (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"},
+        {"label": "Split Drums into 6 Kit Pieces (MDX23C DrumSep)", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"},
+        {"label": "Split Woodwinds/Sax from Synths/Strings (17_HP-Wind_Inst)", "model": "17_HP-Wind_Inst-UVR.pth", "input": "other"}
+      ]
+    },
+    {
+      "id": "drum_kit",
+      "name": "Drum Kit Split (from Drum Stem)",
+      "category": "Surgical Instruments",
+      "icon": "circle.grid.cross",
+      "description": "Drop an isolated drum stem to get kick, snare, toms, hi-hat, ride and crash as separate files.",
+      "steps": [
+        {"label": "Split drums into kit pieces (MDX23C DrumSep)", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "drums_from_mix",
+      "name": "Drum Kit from a Full Mix (BS-RoFormer SW)",
+      "category": "Surgical Instruments",
+      "icon": "metronome",
+      "description": "Pulls ultra-clean drums out of a finished song with BS-RoFormer SW, then splits them into 6 kit pieces with MDX23C DrumSep.",
+      "steps": [
+        {"label": "Extract drums (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"},
+        {"label": "Split drums into 6 kit pieces (MDX23C DrumSep)", "model": "MDX23C-DrumSep-aufr33-jarredou.ckpt", "input": "drums"}
+      ]
+    },
+    {
+      "id": "full_mix_to_4_synth_roles",
+      "name": "Full Song → 4 Synth Roles (Sub / Plucks / Lead / Pads)",
+      "category": "Multi-Synth & Sound Design",
+      "icon": "pianokeys",
+      "description": "Stage 1 strips vocals, drums, bass, guitar & piano via BS-RoFormer SW so only synths remain on 'other'. Stage 2 decomposes the Synth Bus into Sub, Percussive Plucks/Arps, Center Lead, and Wide Lush Pads.",
+      "steps": [
+        {"label": "Strip Vocals, Drums, Bass, Guitar & Piano (BS-RoFormer SW)", "model": "BS-Roformer-SW.ckpt", "input": "source"},
+        {"label": "Decompose Synth Bus into Sub / Plucks / Lead / Pads", "model": "dsp_synth_layers_4", "engine": "dsp_processor", "input": "other"}
+      ]
+    },
+    {
+      "id": "synth_stem_timbral_nmf_4",
+      "name": "Synth Bus → 4-Voice Timbral NMF Split",
+      "category": "Multi-Synth & Sound Design",
+      "icon": "waveform.and.magnifyingglass",
+      "description": "Zero-download STFT Non-Negative Matrix Factorization with soft Wiener phase masks to unmix overlapping synth voices (saw lead, Rhodes chord, bell arp, sub pulse) from a synth stem or loop.",
+      "steps": [
+        {"label": "4-Voice Spectral NMF Synth Unmixing", "model": "dsp_synth_nmf_4", "engine": "dsp_processor", "input": "source"}
+      ]
+    },
+    {
+      "id": "synth_stem_roles_direct",
+      "name": "Synth Stem → Direct 4-Role Split",
+      "category": "Multi-Synth & Sound Design",
+      "icon": "square.stack.3d.up.fill",
+      "description": "Instant zero-download split for electronic loops, synth stems, and sample chops into Sub, Plucks/Arps, Center Lead, and Stereo Pads.",
+      "steps": [
+        {"label": "Multi-Synth 4-Role Decomposer", "model": "dsp_synth_layers_4", "engine": "dsp_processor", "input": "source"}
+      ]
+    },
+    {
+      "id": "dereverb_deecho_debreath_surgical",
+      "name": "Surgical Dry Polish (RoFormer De-Reverb + De-Echo + Breaths)",
+      "category": "Cleanup & Restoration",
+      "icon": "wand.and.stars",
+      "description": "All-RoFormer cleanup: strips hall/room reverb (SDR 19.17), strips delay/echo repeats (Mel-RoFormer De-Reverb-Echo V2), and separates breath/aspiration sounds onto their own stem.",
+      "steps": [
+        {"label": "Remove Reverb (Mel-RoFormer De-Reverb SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "source"},
+        {"label": "Remove Delay/Echo (Mel-RoFormer De-Reverb-Echo V2)", "model": "dereverb-echo_mel_band_roformer_sdr_13.4843_v2.ckpt", "input": "noreverb"},
+        {"label": "Separate Breaths / Aspiration (Mel-RoFormer Aspiration)", "model": "aspiration_mel_band_roformer_less_aggr_sdr_18.1201.ckpt", "input": "dry"}
+      ]
+    },
+    {
+      "id": "fused_dereverb_echo_fast",
+      "name": "Fast De-Reverb + De-Echo V2 (Mel-RoFormer)",
+      "category": "Cleanup & Restoration",
+      "icon": "bolt.fill",
+      "description": "Single-pass Mel-Band RoFormer V2 stripping both reverb and delay together. Ideal for drying vocals, sax, guitars, or synth leads.",
+      "steps": [
+        {"label": "De-Reverb + De-Echo V2 (Sucial Mel-RoFormer)", "model": "dereverb-echo_mel_band_roformer_sdr_13.4843_v2.ckpt", "input": "source"}
+      ]
+    },
+    {
+      "id": "live_recording_decrowd_denoise",
+      "name": "Live / Sample Rescue (Crowd + Hiss + Reverb)",
+      "category": "Cleanup & Restoration",
+      "icon": "waveform.badge.minus",
+      "description": "Clean up live bootlegs, vinyl rips, or noisy field samples: removes audience crowd noise, scrubs hiss/noise (SDR 28.0), and tightens venue reverb.",
+      "steps": [
+        {"label": "Remove Live Crowd (Mel-RoFormer Crowd)", "model": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt", "input": "source"},
+        {"label": "Remove Hiss & Noise (Mel-RoFormer Denoise)", "model": "denoise_mel_band_roformer_aufr33_sdr_27.9959.ckpt", "input": "other"},
+        {"label": "Tighten Venue Reverb (Mel-RoFormer Gentle De-Reverb)", "model": "dereverb_mel_band_roformer_less_aggressive_anvuew_sdr_18.8050.ckpt", "input": "dry"}
+      ]
+    },
+    {
+      "id": "dereverb_only",
+      "name": "De-Reverb (Mel-RoFormer SDR 19.17)",
+      "category": "Cleanup & Restoration",
+      "icon": "wave.3.backward",
+      "description": "Drop an already-isolated stem (vocal, snare, anything) to cleanly split it into dry signal and room reverb with Mel-Band RoFormer (replaces legacy UVR-DeEcho-DeReverb).",
+      "steps": [
+        {"label": "Remove reverb (Mel-RoFormer SDR 19.17)", "model": "dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt", "input": "source",
+         "rename": {"noreverb": "{name}_(No Reverb)_roformer", "reverb": "{name}_(Reverb)_roformer"}}
+      ]
+    },
+    {
+      "id": "denoise",
+      "name": "Denoise (Mel-RoFormer SDR 28.0)",
+      "category": "Cleanup & Restoration",
+      "icon": "ear.badge.waveform",
+      "description": "Removes hiss, hum and background noise from a stem or a field recording.",
+      "steps": [
+        {"label": "Remove noise (Mel-RoFormer Denoise SDR 28.0)", "model": "denoise_mel_band_roformer_aufr33_sdr_27.9959.ckpt", "input": "source",
+         "rename": {"dry": "{name}_(Denoised)", "other": "{name}_(Noise)"}}
+      ]
+    },
+    {
+      "id": "crowd",
+      "name": "Remove Crowd Noise",
+      "category": "Cleanup & Restoration",
+      "icon": "person.3.fill",
+      "description": "For live recordings: separates audience cheering and applause from the performance.",
+      "steps": [
+        {"label": "Remove crowd (Mel-RoFormer Crowd)", "model": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt", "input": "source",
+         "rename": {"other": "{name}_(No Crowd)", "crowd": "{name}_(Crowd)"}}
+      ]
+    }
+  ]
+}

@@ -8,3 +8,6 @@ UVR_Models/
 # OS junk
 .DS_Store
 __pycache__/
+
+# Stem Splitter build output
+Stem_Splitter/build/
