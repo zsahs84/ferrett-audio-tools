@@ -12,13 +12,23 @@ echo '===================================='
 #   SCRIPT       auto_uvr.py (defaults to the copy sitting next to this file)
 #   PROJECTS_DIR where the file picker opens
 # ---------------------------------------------------------------------------
-PYTHON="$HOME/uvr-env-311/bin/python"
+PYTHON=""
+for cand in \
+    "$HOME/uvr-env-311/bin/python" \
+    "$HOME/StemStudio/.venv/bin/python" \
+    "$HOME/VoiceStudio/.venv/bin/python" \
+    "$(command -v python3 2>/dev/null)"; do
+    if [ -n "$cand" ] && [ -x "$cand" ]; then
+        PYTHON="$cand"
+        break
+    fi
+done
+
 SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/auto_uvr.py"
 PROJECTS_DIR="$HOME/Documents/Music Projects"
 
-if [ ! -x "$PYTHON" ]; then
-    echo "Python venv not found at: $PYTHON"
-    echo "Edit PYTHON at the top of this script to point at your own venv."
+if [ -z "$PYTHON" ]; then
+    echo "No Python interpreter found (checked uvr-env-311, StemStudio/.venv, VoiceStudio/.venv, python3)."
     read -n 1; exit 1
 fi
 

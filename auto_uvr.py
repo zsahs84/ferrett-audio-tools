@@ -9,7 +9,11 @@ import os, sys, glob, subprocess, tkinter as tk, ssl
 from tkinter import filedialog
 os.environ["PATH"] += os.pathsep + "/opt/homebrew/bin" + os.pathsep + "/usr/local/bin"
 os.environ["PYTORCH_MPS_HIGH_WATERMARK_RATIO"] = "0.0"
-ssl._create_default_https_context = ssl._create_unverified_context
+try:
+    import certifi
+    ssl._create_default_https_context = lambda: ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    pass
 
 PROJECTS_DIR = os.path.expanduser("~/Documents/Music Projects")
 
@@ -53,7 +57,15 @@ def sep_for():
 def run_model(model, inp):
     print(f"\n⚡ {model} -> {os.path.basename(inp)}")
     if "htdemucs" in model.lower():
-        wrap = "import ssl; ssl._create_default_https_context = ssl._create_unverified_context; import runpy; runpy.run_module('demucs', run_name='__main__')"
+        wrap = (
+            "import ssl, runpy\n"
+            "try:\n"
+            "    import certifi\n"
+            "    ssl._create_default_https_context = lambda: ssl.create_default_context(cafile=certifi.where())\n"
+            "except ImportError:\n"
+            "    pass\n"
+            "runpy.run_module('demucs', run_name='__main__')"
+        )
         cmd = [sys.executable, "-O", "-c", wrap, "-n", model, "-d", "mps", "-o", out_dir, inp]
         result = subprocess.run(cmd, check=False)
         if result.returncode != 0:

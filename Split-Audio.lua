@@ -23,10 +23,44 @@ local file_path = reaper.GetMediaSourceFileName(src, "")
 
 if file_path == "" then msg("Could not determine file path.") return end
 
--- 1. REQUIRES UVR5 (the `audio-separator` Python package) in a virtualenv.
---    EDIT THIS to point at your own venv's python — it will not run otherwise.
-local py_bin = os.getenv("HOME") .. "/uvr-env-311/bin/python"
-local temp_script = "/tmp/run_uvr_pipeline.command"
+-- 1. Probe for an existing Python interpreter
+local home = os.getenv("HOME") or ""
+local candidates = {
+    home .. "/uvr-env-311/bin/python",
+    home .. "/StemStudio/.venv/bin/python",
+    home .. "/VoiceStudio/.venv/bin/python",
+}
+local py_bin = nil
+for _, p in ipairs(candidates) do
+    local f = io.open(p, "r")
+    if f then
+        f:close()
+        py_bin = p
+        break
+    end
+end
+if not py_bin then
+    local h = io.popen("command -v python3 2>/dev/null")
+    if h then
+        local found = h:read("*l")
+        h:close()
+        if found and found ~= "" then
+            py_bin = found
+        end
+    end
+end
+if not py_bin then
+    msg("No Python interpreter found.\nChecked uvr-env-311, StemStudio/.venv, VoiceStudio/.venv, and python3.")
+    return
+end
+
+local function shell_quote(s)
+    return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
+end
+
+local raw_tmp = os.tmpname()
+os.remove(raw_tmp)
+local temp_script = raw_tmp .. "_run_uvr.command"
 
 -- 2. Write the executable .command file for a visible Terminal
 local file = io.open(temp_script, "w")
@@ -37,9 +71,9 @@ file:write("clear\n")
 file:write("echo '===================================='\n")
 file:write("echo '🚀 Booting UVR-ENV Master Pipeline...'\n")
 file:write("echo '===================================='\n")
-file:write('"' .. py_bin .. '" "' .. py_script .. '" "' .. file_path .. '"\n')
+file:write(shell_quote(py_bin) .. " " .. shell_quote(py_script) .. " " .. shell_quote(file_path) .. "\n")
 file:close()
 
 -- 3. Execute
-os.execute('/bin/chmod +x "' .. temp_script .. '"')
-os.execute('/usr/bin/open "' .. temp_script .. '"')
+os.execute('/bin/chmod +x ' .. shell_quote(temp_script))
+os.execute('/usr/bin/open ' .. shell_quote(temp_script))

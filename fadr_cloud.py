@@ -1,4 +1,4 @@
-#!/Library/Frameworks/Python.framework/Versions/3.11/bin/python3
+#!/usr/bin/env python3
 import sys
 import time
 import os
@@ -34,7 +34,7 @@ def main():
         write_status(status_path, "1. Requesting S3 Upload Ticket...")
         upload_data = json.dumps({"name": file_name, "extension": extension}).encode('utf-8')
         req = urllib.request.Request("https://api.fadr.com/assets/upload2", method="POST", headers=headers, data=upload_data)
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             data = json.loads(response.read().decode())
             upload_url = data.get("url")
             s3_path = data.get("s3Path")
@@ -46,7 +46,7 @@ def main():
             s3_req = urllib.request.Request(upload_url, data=f, method="PUT")
             s3_req.add_header("Content-Type", f"audio/{extension}")
             s3_req.add_header("Content-Length", str(file_size))
-            urllib.request.urlopen(s3_req)
+            urllib.request.urlopen(s3_req, timeout=60)
 
         # STEP 3: Registering Asset in Fadr
         write_status(status_path, "3. Registering Asset...")
@@ -57,7 +57,7 @@ def main():
             "s3Path": s3_path
         }).encode('utf-8')
         req = urllib.request.Request("https://api.fadr.com/assets", method="POST", headers=headers, data=asset_data)
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             asset = json.loads(response.read().decode()).get("asset")
             asset_id = asset.get("_id")
 
@@ -65,7 +65,7 @@ def main():
         write_status(status_path, "4. Triggering AI Extraction...")
         task_data = json.dumps({"_id": asset_id, "stemType": "main"}).encode('utf-8')
         req = urllib.request.Request("https://api.fadr.com/assets/analyze/stem", method="POST", headers=headers, data=task_data)
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             task_id = json.loads(response.read().decode()).get("task", {}).get("_id")
 
         if not task_id:
@@ -74,7 +74,7 @@ def main():
         # STEP 5: Poll Task Status
         while True:
             req = urllib.request.Request(f"https://api.fadr.com/tasks/{task_id}", headers={"Authorization": headers["Authorization"]})
-            with urllib.request.urlopen(req) as response:
+            with urllib.request.urlopen(req, timeout=60) as response:
                 raw_data = json.loads(response.read().decode())
                 task_doc = raw_data.get("task", raw_data) 
                 status = task_doc.get("status")
@@ -98,7 +98,7 @@ def main():
         # STEP 6: Identify Instrument MIDI (Strictly by Internal Tag)
         write_status(status_path, "6. Locating Bass MIDI File...")
         req = urllib.request.Request(f"https://api.fadr.com/assets/{asset_id}", headers={"Authorization": headers["Authorization"]})
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             updated_asset = json.loads(response.read().decode()).get("asset", {})
             midi_ids = updated_asset.get("midi", [])
             
@@ -111,7 +111,7 @@ def main():
         # Look strictly for Fadr's internal midiType tag
         for mid_id in midi_ids:
             req = urllib.request.Request(f"https://api.fadr.com/assets/{mid_id}", headers={"Authorization": headers["Authorization"]})
-            with urllib.request.urlopen(req) as response:
+            with urllib.request.urlopen(req, timeout=60) as response:
                 midi_asset = json.loads(response.read().decode()).get("asset", {})
                 midi_type = str(midi_asset.get("metaData", {}).get("midiType", "")).lower()
                 
@@ -123,7 +123,7 @@ def main():
         if not target_midi_id:
             for mid_id in midi_ids:
                 req = urllib.request.Request(f"https://api.fadr.com/assets/{mid_id}", headers={"Authorization": headers["Authorization"]})
-                with urllib.request.urlopen(req) as response:
+                with urllib.request.urlopen(req, timeout=60) as response:
                     midi_asset = json.loads(response.read().decode()).get("asset", {})
                     asset_type = str(midi_asset.get("assetType", "")).lower()
                     
@@ -137,12 +137,17 @@ def main():
         # STEP 7: Generate Secure Download Link
         write_status(status_path, "7. Generating Secure Download Link...")
         req = urllib.request.Request(f"https://api.fadr.com/assets/download/{target_midi_id}/download", headers={"Authorization": headers["Authorization"]})
-        with urllib.request.urlopen(req) as response:
+        with urllib.request.urlopen(req, timeout=60) as response:
             download_url = json.loads(response.read().decode()).get("url")
 
         # STEP 8: Download the MIDI File
         write_status(status_path, "8. Downloading MIDI...")
-        urllib.request.urlretrieve(download_url, midi_out_path)
+        with urllib.request.urlopen(download_url, timeout=120) as resp, open(midi_out_path, "wb") as out_f:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out_f.write(chunk)
 
         # FINISH
         write_status(status_path, "DONE")
