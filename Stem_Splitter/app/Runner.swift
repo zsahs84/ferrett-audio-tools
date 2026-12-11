@@ -44,6 +44,7 @@ final class JobRunner: ObservableObject {
         var modelDir: String
         var pipelineID: String?
         var model: String?
+        var chainJSON: String? = nil
         var title: String
         var stepTemplate: [(label: String, model: String)]
         var outputDir: String?
@@ -175,7 +176,9 @@ final class JobRunner: ObservableObject {
                     "--model-dir", r.modelDir,
                     "--input", jobs[i].url.path,
                     "--format", r.format]
-        if let id = r.pipelineID { args += ["--pipeline", id] } else if let m = r.model { args += ["--model", m] }
+        if let cj = r.chainJSON { args += ["--chain-json", cj] }
+        else if let id = r.pipelineID { args += ["--pipeline", id] }
+        else if let m = r.model { args += ["--model", m] }
         if let o = r.outputDir { args += ["--output-dir", o] }
 
         let p = Process()

@@ -128,7 +128,7 @@ local main_stems = {
     ride      = find_in(uvr_files, "(ride)"),
     crash     = find_in(uvr_files, "(crash)"),
     -- Whole-kit fallback, only used if none of the granular pieces above are found
-    drums_full = find_htdemucs_stem(uvr_files, "drums.wav") or find_in(fadr_files, "drums - "),
+    drums_full = find_in(uvr_files, "(drums)") or find_htdemucs_stem(uvr_files, "drums.wav") or find_in(fadr_files, "drums - "),
 }
 
 local function new_track(name, color, depth, file, vol, pan)

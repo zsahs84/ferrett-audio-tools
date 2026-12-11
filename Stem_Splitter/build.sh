@@ -55,7 +55,7 @@ swiftc -O -parse-as-library -swift-version 5 \
     -target "$(uname -m)-apple-macos14.0" \
     "$HERE"/app/*.swift -o "$C/MacOS/$NAME"
 
-cp "$HERE/engine/stem_engine.py" "$HERE/engine/pipelines.json" "$C/Resources/engine/"
+cp "$HERE/engine/stem_engine.py" "$HERE/engine/dsp_processors.py" "$HERE/engine/pipelines.json" "$C/Resources/engine/"
 cp "$HERE/app/AppIcon.icns" "$C/Resources/"
 
 esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }

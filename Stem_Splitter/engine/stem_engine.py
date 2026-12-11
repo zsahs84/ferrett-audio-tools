@@ -35,8 +35,16 @@ import time
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 DEFAULT_PIPELINES = os.path.join(HERE, "pipelines.json")
 DEFAULT_MODEL_DIR = os.path.expanduser("~/Library/Application Support/Stem Splitter/Models")
+
+try:
+    from dsp_processors import DSP_CATALOG, DSP_IDS, ENSEMBLE_CATALOG, run_dsp_processor
+except ImportError:
+    DSP_CATALOG, DSP_IDS, ENSEMBLE_CATALOG = [], set(), []
+    run_dsp_processor = None
 
 _current_child = None  # demucs subprocess, so SIGTERM can take it down too
 
@@ -71,10 +79,25 @@ def load_pipelines(path):
     return data.get("pipelines", [])
 
 
+def is_dsp_step(step):
+    return step.get("engine") == "dsp_processor" or step.get("model") in DSP_IDS
+
+
+def is_ensemble_step(step):
+    m = step.get("model") or ""
+    return step.get("engine") == "ensemble_preset" or m.startswith("ensemble:")
+
+
+def ensemble_preset_name(model):
+    return model.split(":", 1)[1] if model.startswith("ensemble:") else model
+
+
 def uses_demucs_cli(model):
     # Bare names (htdemucs_6s, htdemucs_ft) go through the demucs CLI so output
     # keeps the <model>/<song>/<stem>.wav layout Autoproject setup looks for.
     # Catalog entries with an extension (htdemucs_6s.yaml) go through audio-separator.
+    if model in DSP_IDS or model.startswith("ensemble:"):
+        return False
     return "." not in model
 
 
@@ -100,7 +123,11 @@ def demucs_downloaded(name):
     return bool(sigs) and all(glob.glob(os.path.join(hub, f"{s}-*.th")) for s in sigs)
 
 
-def model_downloaded(model, model_dir):
+def model_downloaded(model, model_dir, engine=None):
+    if engine == "dsp_processor" or model in DSP_IDS:
+        return True
+    if engine == "ensemble_preset" or model.startswith("ensemble:"):
+        return False
     if uses_demucs_cli(model):
         return demucs_downloaded(model)
     return os.path.exists(os.path.join(model_dir, model))
@@ -128,17 +155,23 @@ def free_memory():
 
 # --------------------------------------------------------------------------- engines
 
-def run_separator(model, inp, opts, rename, song):
+def run_separator(model, inp, opts, rename, song, is_ensemble=False):
     from audio_separator.separator import Separator
 
-    sep = Separator(
+    sep_kwargs = dict(
         log_level=logging.INFO,
         model_file_dir=opts.model_dir,
         output_dir=opts.output_dir,
         output_format=opts.format,
         normalization_threshold=0.9,
     )
-    sep.load_model(model_filename=model)
+    if is_ensemble:
+        sep_kwargs["ensemble_preset"] = ensemble_preset_name(model)
+    sep = Separator(**sep_kwargs)
+    if is_ensemble:
+        sep.load_model()
+    else:
+        sep.load_model(model_filename=model)
     custom = {k: v.replace("{name}", song) for k, v in rename.items()} if rename else None
     files = sep.separate(inp, custom_output_names=custom)
     del sep
@@ -183,8 +216,13 @@ def cmd_list(a):
     pipes = load_pipelines(a.pipelines)
     for p in pipes:
         for s in p.get("steps", []):
-            s["engine"] = "demucs" if uses_demucs_cli(s["model"]) else "separator"
-            s["downloaded"] = model_downloaded(s["model"], a.model_dir)
+            if is_dsp_step(s):
+                s["engine"] = "dsp_processor"
+            elif is_ensemble_step(s):
+                s["engine"] = "ensemble_preset"
+            else:
+                s["engine"] = "demucs" if uses_demucs_cli(s["model"]) else "separator"
+            s["downloaded"] = model_downloaded(s["model"], a.model_dir, s.get("engine"))
     print(json.dumps({
         "python": platform.python_version(),
         "executable": sys.executable,
@@ -200,7 +238,7 @@ def cmd_list(a):
 def cmd_catalog(a):
     from audio_separator.separator import Separator
     sep = Separator(log_level=logging.WARNING, model_file_dir=a.model_dir, info_only=True)
-    rows = []
+    rows = list(DSP_CATALOG) + list(ENSEMBLE_CATALOG)
     for arch, models in sep.list_supported_model_files().items():
         for friendly, info in models.items():
             if not isinstance(info, dict):
@@ -218,10 +256,35 @@ def cmd_catalog(a):
     print(json.dumps(rows))
 
 
+def _resolve_stem_input(want, produced):
+    """Look up a previously produced stem by exact or normalized key."""
+    if want in produced:
+        return produced[want]
+    norm = re.sub(r"[\s_\-]+", "", want)
+    for k, path in produced.items():
+        if re.sub(r"[\s_\-]+", "", k) == norm:
+            return path
+    for k, path in produced.items():
+        if want in k or k in want:
+            return path
+    return None
+
+
 def cmd_run(a):
-    if a.model:
-        pipe = {"id": "single", "name": a.model,
-                "steps": [{"label": f"Run {a.model}", "model": a.model, "input": "source"}]}
+    if a.chain_json:
+        try:
+            chain_steps = json.loads(a.chain_json)
+        except json.JSONDecodeError as e:
+            emit("error", message=f"Invalid custom chain JSON: {e}")
+            return 2
+        pipe = {"id": "custom_chain", "name": "Custom Chain", "steps": chain_steps}
+    elif a.model:
+        step = {"label": f"Run {a.model}", "model": a.model, "input": "source"}
+        if a.model in DSP_IDS:
+            step["engine"] = "dsp_processor"
+        elif a.model.startswith("ensemble:"):
+            step["engine"] = "ensemble_preset"
+        pipe = {"id": "single", "name": a.model, "steps": [step]}
     else:
         pipe = next((p for p in load_pipelines(a.pipelines) if p["id"] == a.pipeline), None)
         if not pipe:
@@ -248,21 +311,30 @@ def cmd_run(a):
     for i, step in enumerate(steps):
         model = step["model"]
         want = (step.get("input") or "source").strip().lower()
-        inp = src if want == "source" else produced.get(want)
+        inp = src if want == "source" else _resolve_stem_input(want, produced)
         if not inp:
             emit("skip", index=i, reason=f"No '{want}' stem from an earlier step")
             continue
 
+        eng = step.get("engine")
         emit("step", index=i, label=step.get("label") or model, model=model, input=inp,
-             downloading=not model_downloaded(model, a.model_dir))
+             downloading=not model_downloaded(model, a.model_dir, eng))
         print(f"\n=== Step {i + 1}/{len(steps)}: {model} <- {os.path.basename(inp)}",
               file=sys.stderr, flush=True)
         t0 = time.time()
         try:
-            if uses_demucs_cli(model):
+            if is_dsp_step(step):
+                if run_dsp_processor is None:
+                    raise RuntimeError("dsp_processors.py is missing from the engine folder.")
+                results = run_dsp_processor(
+                    inp, a.output_dir, model, song, fmt=a.format, params=step.get("params")
+                )
+            elif is_ensemble_step(step):
+                results = run_separator(model, inp, a, step.get("rename"), song, is_ensemble=True)
+            elif uses_demucs_cli(model):
                 results = run_demucs(model, inp, a)
             else:
-                results = run_separator(model, inp, a, step.get("rename"), song)
+                results = run_separator(model, inp, a, step.get("rename"), song, is_ensemble=False)
             if not results:
                 # audio-separator logs and swallows its own errors, returning [].
                 raise RuntimeError("The model produced no files. The log has the details.")
@@ -301,6 +373,7 @@ def main():
     g = r.add_mutually_exclusive_group(required=True)
     g.add_argument("--pipeline")
     g.add_argument("--model")
+    g.add_argument("--chain-json")
     r.add_argument("--output-dir")
     r.add_argument("--format", default="WAV", choices=["WAV", "FLAC"])
     r.add_argument("--device", default="mps" if platform.machine() == "arm64" else "cpu")

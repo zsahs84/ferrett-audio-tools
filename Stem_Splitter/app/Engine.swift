@@ -41,6 +41,7 @@ struct CatalogModel: Codable, Identifiable, Hashable {
     var filename: String
     var stems: [String]
     var downloaded: Bool
+    var engine: String?
     var id: String { filename }
 }
 
